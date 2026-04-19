@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>显示器在线测试 - 外设测试中心</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; }
+
+        .top-nav { background: white; border-bottom: 1px solid var(--border); padding: 1rem 0; position: sticky; top: 0; z-index: 100; }
+        .nav-container { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .nav-logo { font-size: 1.25rem; font-weight: 800; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-item { color: var(--text-sub); text-decoration: none; font-weight: 600; padding: 0.5rem 0.75rem; border-radius: 0.5rem; transition: 0.2s; font-size: 0.9rem; }
+        .nav-item:hover { color: var(--primary); background: rgba(37, 99, 235, 0.05); }
+        .nav-item.active { color: var(--primary); background: rgba(37, 99, 235, 0.1); }
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; }
+        
+        .test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+        .test-item { 
+            background: white; padding: 2rem; border-radius: 1rem; border: 1px solid var(--border); 
+            text-align: center; cursor: pointer; transition: 0.2s; box-shadow: var(--shadow);
+        }
+        .test-item:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .test-item i { font-size: 2.5rem; color: var(--primary); margin-bottom: 1rem; }
+        .test-item h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .test-item p { font-size: 0.85rem; color: var(--text-sub); }
+
+        /* 全屏测试层 */
+        #fullscreenTest {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: black; z-index: 2000; display: none; cursor: none;
+        }
+        .test-exit-hint {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.5); color: white; padding: 8px 16px; border-radius: 20px;
+            font-size: 0.9rem; pointer-events: none; opacity: 0; transition: 0.3s;
+        }
+        #fullscreenTest:hover .test-exit-hint { opacity: 1; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><i class="fas fa-microchip"></i> 外设测试中心</a>
+            <div class="nav-links">
+                <a href="键盘按键测试工具.html" class="nav-item">键盘</a>
+                <a href="鼠标全面测试工具 - 高精度回报率与微动测试.html" class="nav-item">鼠标</a>
+                <a href="音响全面测试工具 - 声道、频响与环绕声测试.html" class="nav-item">音频</a>
+                <a href="LCD显示器在线测试工具.html" class="nav-item active">显示器</a>
+                <a href="网络延迟与速度测试工具.html" class="nav-item">网络</a>
+                <a href="麦克风在线测试工具.html" class="nav-item">麦克风</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header style="text-align: center; margin-bottom: 3rem;">
+            <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">显示器在线诊断</h1>
+            <p style="color: var(--text-sub);">点击下方项目进入全屏测试，按 <b>ESC</b> 退出测试</p>
+        </header>
+
+        <div class="test-grid">
+            <div class="test-item" onclick="startTest('pure-red')">
+                <i class="fas fa-square" style="color: #ef4444;"></i>
+                <h3>纯红测试</h3>
+                <p>检测红色坏点及色彩均匀度</p>
+            </div>
+            <div class="test-item" onclick="startTest('pure-green')">
+                <i class="fas fa-square" style="color: #22c55e;"></i>
+                <h3>纯绿测试</h3>
+                <p>检测绿色坏点及色彩均匀度</p>
+            </div>
+            <div class="test-item" onclick="startTest('pure-blue')">
+                <i class="fas fa-square" style="color: #3b82f6;"></i>
+                <h3>纯蓝测试</h3>
+                <p>检测蓝色坏点及色彩均匀度</p>
+            </div>
+            <div class="test-item" onclick="startTest('pure-white')">
+                <i class="fas fa-square" style="color: #f1f5f9; border: 1px solid #ddd;"></i>
+                <h3>纯白测试</h3>
+                <p>检测暗点及背光均匀度</p>
+            </div>
+            <div class="test-item" onclick="startTest('pure-black')">
+                <i class="fas fa-square" style="color: #000;"></i>
+                <h3>纯黑测试</h3>
+                <p>检测亮点及屏幕漏光情况</p>
+            </div>
+            <div class="test-item" onclick="startTest('gray-scale')">
+                <i class="fas fa-layer-group"></i>
+                <h3>灰阶测试</h3>
+                <p>检测显示器对比度及明暗过渡</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="fullscreenTest">
+        <div class="test-exit-hint">按 ESC 键退出测试</div>
+    </div>
+
+    <script>
+        const fsLayer = document.getElementById('fullscreenTest');
+
+        function startTest(type) {
+            fsLayer.style.display = 'block';
+            fsLayer.style.cursor = 'none';
+            
+            // 设置背景
+            switch(type) {
+                case 'pure-red': fsLayer.style.background = '#ff0000'; break;
+                case 'pure-green': fsLayer.style.background = '#00ff00'; break;
+                case 'pure-blue': fsLayer.style.background = '#0000ff'; break;
+                case 'pure-white': fsLayer.style.background = '#ffffff'; break;
+                case 'pure-black': fsLayer.style.background = '#000000'; break;
+                case 'gray-scale': 
+                    fsLayer.style.background = 'linear-gradient(to right, #000, #fff)'; 
+                    break;
+            }
+
+            // 请求全屏
+            if (fsLayer.requestFullscreen) {
+                fsLayer.requestFullscreen();
+            } else if (fsLayer.webkitRequestFullscreen) {
+                fsLayer.webkitRequestFullscreen();
+            }
+        }
+
+        // 退出全屏监听
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement) {
+                fsLayer.style.display = 'none';
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.exitFullscreen) document.exitFullscreen();
+                fsLayer.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

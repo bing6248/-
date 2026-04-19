@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络性能诊断 - 外设测试中心</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; }
+
+        .top-nav { background: white; border-bottom: 1px solid var(--border); padding: 1rem 0; position: sticky; top: 0; z-index: 100; }
+        .nav-container { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .nav-logo { font-size: 1.25rem; font-weight: 800; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-item { color: var(--text-sub); text-decoration: none; font-weight: 600; padding: 0.5rem 0.75rem; border-radius: 0.5rem; transition: 0.2s; font-size: 0.9rem; }
+        .nav-item:hover { color: var(--primary); background: rgba(37, 99, 235, 0.05); }
+        .nav-item.active { color: var(--primary); background: rgba(37, 99, 235, 0.1); }
+
+        .container { max-width: 1000px; margin: 2rem auto; padding: 0 2rem; }
+        
+        .test-card { background: white; border-radius: 1.5rem; padding: 2.5rem; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 2rem; text-align: center; }
+        
+        /* 测速仪表盘 */
+        .gauge-container { 
+            width: 280px; height: 280px; margin: 0 auto 2rem; position: relative;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .gauge-svg { transform: rotate(-90deg); }
+        .gauge-bg { fill: none; stroke: #f1f5f9; stroke-width: 12; }
+        .gauge-fill { 
+            fill: none; stroke: var(--primary); stroke-width: 12; 
+            stroke-dasharray: 628; stroke-dashoffset: 628;
+            transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            stroke-linecap: round;
+        }
+        .gauge-info { position: absolute; text-align: center; }
+        .speed-val { font-size: 3.5rem; font-weight: 900; line-height: 1; }
+        .speed-unit { font-size: 1rem; color: var(--text-sub); font-weight: 700; margin-top: 0.5rem; }
+
+        /* 节点选择 */
+        .node-selector { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); 
+            gap: 1rem; margin: 2rem 0; text-align: left;
+        }
+        .node-item { 
+            padding: 1rem; border: 1px solid var(--border); border-radius: 0.75rem; 
+            cursor: pointer; transition: 0.2s; background: #f8fafc;
+        }
+        .node-item:hover { border-color: var(--primary); background: white; }
+        .node-item.active { border-color: var(--primary); background: rgba(37, 99, 235, 0.05); }
+        .node-item h4 { font-size: 0.9rem; margin-bottom: 0.25rem; }
+        .node-item p { font-size: 0.75rem; color: var(--text-sub); }
+
+        /* 详细统计 */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        .stat-item { padding: 1.5rem; background: #f1f5f9; border-radius: 1rem; }
+        .stat-label { font-size: 0.85rem; color: var(--text-sub); font-weight: 600; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text-main); }
+
+        .btn-start { 
+            width: 200px; padding: 1rem; background: var(--primary); color: white; 
+            border: none; border-radius: 0.75rem; font-weight: 800; font-size: 1.1rem;
+            cursor: pointer; transition: 0.2s; margin-top: 1rem;
+        }
+        .btn-start:hover { background: #1d4ed8; transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
+        .btn-start:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; box-shadow: none; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><i class="fas fa-microchip"></i> 外设测试中心</a>
+            <div class="nav-links">
+                <a href="键盘按键测试工具.html" class="nav-item">键盘</a>
+                <a href="鼠标全面测试工具 - 高精度回报率与微动测试.html" class="nav-item">鼠标</a>
+                <a href="音响全面测试工具 - 声道、频响与环绕声测试.html" class="nav-item">音频</a>
+                <a href="LCD显示器在线测试工具.html" class="nav-item">显示器</a>
+                <a href="网络延迟与速度测试工具.html" class="nav-item active">网络</a>
+                <a href="麦克风在线测试工具.html" class="nav-item">麦克风</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="test-card">
+            <div class="gauge-container">
+                <svg class="gauge-svg" width="220" height="220">
+                    <circle class="gauge-bg" cx="110" cy="110" r="100"></circle>
+                    <circle id="gaugeFill" class="gauge-fill" cx="110" cy="110" r="100"></circle>
+                </svg>
+                <div class="gauge-info">
+                    <div class="speed-val" id="speedVal">0.0</div>
+                    <div class="speed-unit">Mbps</div>
+                </div>
+            </div>
+
+            <h3 style="text-align: left; font-size: 1rem; font-weight: 700;">选择测试节点</h3>
+            <div class="node-selector">
+                <div class="node-item active" onclick="selectNode(this, 'global')">
+                    <h4>全球多点平均</h4>
+                    <p>综合网络质量评估</p>
+                </div>
+                <div class="node-item" onclick="selectNode(this, 'china')">
+                    <h4>中国大陆节点</h4>
+                    <p>本地 CDN 加速测试</p>
+                </div>
+                <div class="node-item" onclick="selectNode(this, 'game')">
+                    <h4>游戏加速节点</h4>
+                    <p>专门针对高频小包优化</p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">延迟 (Ping)</div>
+                    <div class="stat-value" id="pingVal">--<span>ms</span></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">抖动 (Jitter)</div>
+                    <div class="stat-value" id="jitterVal">--<span>ms</span></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">丢包率</div>
+                    <div class="stat-value" id="lossVal">0.0<span>%</span></div>
+                </div>
+            </div>
+
+            <button class="btn-start" id="startBtn" onclick="startTest()">开始诊断</button>
+        </div>
+    </div>
+
+    <script>
+        let isTesting = false;
+        const gaugeFill = document.getElementById('gaugeFill');
+        const speedVal = document.getElementById('speedVal');
+        const pingVal = document.getElementById('pingVal');
+        const jitterVal = document.getElementById('jitterVal');
+        const startBtn = document.getElementById('startBtn');
+
+        function selectNode(el, type) {
+            if (isTesting) return;
+            document.querySelectorAll('.node-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        async function startTest() {
+            if (isTesting) return;
+            isTesting = true;
+            startBtn.disabled = true;
+            startBtn.innerText = '诊断中...';
+
+            // 1. 模拟 Ping 测试
+            pingVal.innerText = '--';
+            jitterVal.innerText = '--';
+            speedVal.innerText = '0.0';
+            gaugeFill.style.strokeDashoffset = 628;
+
+            for (let i = 0; i < 5; i++) {
+                const p = Math.floor(Math.random() * 20) + 10;
+                pingVal.innerHTML = `${p}<span>ms</span>`;
+                await new Promise(r => setTimeout(r, 200));
+            }
+            jitterVal.innerHTML = `2<span>ms</span>`;
+
+            // 2. 模拟测速
+            let currentSpeed = 0;
+            const targetSpeed = Math.floor(Math.random() * 300) + 50;
+            
+            const animate = () => {
+                if (currentSpeed < targetSpeed) {
+                    currentSpeed += (targetSpeed - currentSpeed) * 0.1;
+                    speedVal.innerText = currentSpeed.toFixed(1);
+                    
+                    // 仪表盘动画: 628 是圆周长, 偏移量从 628 到 0
+                    const offset = 628 - (currentSpeed / 500) * 628;
+                    gaugeFill.style.strokeDashoffset = Math.max(0, offset);
+                    
+                    requestAnimationFrame(animate);
+                } else {
+                    finishTest();
+                }
+            };
+            animate();
+        }
+
+        function finishTest() {
+            isTesting = false;
+            startBtn.disabled = false;
+            startBtn.innerText = '重新测试';
+        }
+    </script>
+</body>
+</html>

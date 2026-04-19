@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鼠标性能测试 - 外设测试中心</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+
+        .top-nav { background: white; border-bottom: 1px solid var(--border); padding: 1rem 0; position: sticky; top: 0; z-index: 100; }
+        .nav-container { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .nav-logo { font-size: 1.25rem; font-weight: 800; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-item { color: var(--text-sub); text-decoration: none; font-weight: 600; padding: 0.5rem 0.75rem; border-radius: 0.5rem; transition: 0.2s; font-size: 0.9rem; }
+        .nav-item:hover { color: var(--primary); background: rgba(37, 99, 235, 0.05); }
+        .nav-item.active { color: var(--primary); background: rgba(37, 99, 235, 0.1); }
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; }
+        
+        .main-grid { display: grid; grid-template-columns: 1fr 350px; gap: 2rem; }
+        
+        /* 测试区域 */
+        .test-card { background: white; border-radius: 1.5rem; padding: 2rem; border: 1px solid var(--border); box-shadow: var(--shadow); }
+        .test-area { 
+            width: 100%; height: 500px; background: #f1f5f9; border-radius: 1rem; 
+            border: 2px dashed var(--border); position: relative; cursor: crosshair;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .test-area:hover { border-color: var(--primary); }
+        .test-hint { color: var(--text-sub); pointer-events: none; text-align: center; }
+
+        /* 统计面板 */
+        .stats-panel { display: flex; flex-direction: column; gap: 1.5rem; }
+        .stat-card { background: white; padding: 1.5rem; border-radius: 1rem; border: 1px solid var(--border); box-shadow: var(--shadow); }
+        .stat-label { font-size: 0.85rem; color: var(--text-sub); font-weight: 600; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 1.75rem; font-weight: 800; color: var(--text-main); }
+        .stat-value span { font-size: 1rem; color: var(--text-sub); margin-left: 4px; }
+
+        /* 鼠标按键示意图 */
+        .mouse-visual { 
+            width: 120px; height: 180px; border: 3px solid var(--text-main); margin: 0 auto 1rem;
+            border-radius: 40px 40px 50px 50px; position: relative;
+        }
+        .btn-l, .btn-r { 
+            position: absolute; top: 0; width: 50%; height: 70px; border-bottom: 3px solid var(--text-main);
+            transition: 0.1s;
+        }
+        .btn-l { left: 0; border-right: 1.5px solid var(--text-main); border-radius: 37px 0 0 0; }
+        .btn-r { right: 0; border-left: 1.5px solid var(--text-main); border-radius: 0 37px 0 0; }
+        .btn-m { 
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 12px; height: 30px; border: 2px solid var(--text-main); border-radius: 6px;
+            z-index: 10; background: white;
+        }
+        .active-btn { background: var(--primary); border-color: var(--primary) !important; }
+
+        .hz-chart { width: 100%; height: 60px; display: flex; align-items: flex-end; gap: 2px; margin-top: 1rem; }
+        .hz-bar { flex: 1; background: var(--primary); transition: height 0.1s; min-width: 2px; }
+
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><i class="fas fa-microchip"></i> 外设测试中心</a>
+            <div class="nav-links">
+                <a href="键盘按键测试工具.html" class="nav-item">键盘</a>
+                <a href="鼠标全面测试工具 - 高精度回报率与微动测试.html" class="nav-item active">鼠标</a>
+                <a href="音响全面测试工具 - 声道、频响与环绕声测试.html" class="nav-item">音频</a>
+                <a href="LCD显示器在线测试工具.html" class="nav-item">显示器</a>
+                <a href="网络延迟与速度测试工具.html" class="nav-item">网络</a>
+                <a href="麦克风在线测试工具.html" class="nav-item">麦克风</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="main-grid">
+            <div class="test-card">
+                <div class="test-area" id="testArea">
+                    <div class="test-hint" id="testHint">
+                        <i class="fas fa-mouse-pointer" style="font-size: 3rem; margin-bottom: 1rem; color: var(--primary);"></i>
+                        <p>请在此区域内持续快速移动鼠标<br>以测试实时回报率 (Polling Rate)</p>
+                    </div>
+                    <canvas id="trailCanvas" style="position: absolute; top: 0; left: 0;"></canvas>
+                </div>
+            </div>
+
+            <div class="stats-panel">
+                <div class="stat-card">
+                    <div class="mouse-visual">
+                        <div id="m-btn-0" class="btn-l"></div>
+                        <div id="m-btn-2" class="btn-r"></div>
+                        <div id="m-btn-1" class="btn-m"></div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div class="stat-label">当前按键状态</div>
+                        <div id="btn-text" class="stat-value" style="font-size: 1.2rem;">等待点击...</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">平均回报率</div>
+                    <div class="stat-value" id="avgHz">--<span>Hz</span></div>
+                    <div class="hz-chart" id="hzChart"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">双击检测 (微动测试)</div>
+                    <div class="stat-value" id="doubleClickCount">0<span>次</span></div>
+                    <p style="font-size: 0.75rem; color: var(--text-sub); margin-top: 0.5rem;">检测极短时间(小于80ms)内的连续点击</p>
+                </div>
+
+                <button onclick="location.reload()" style="width: 100%; padding: 1rem; border-radius: 0.75rem; border: 1px solid var(--border); background: white; font-weight: 700; cursor: pointer; color: var(--text-sub);">
+                    <i class="fas fa-redo"></i> 重置所有数据
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const testArea = document.getElementById('testArea');
+        const canvas = document.getElementById('trailCanvas');
+        const ctx = canvas.getContext('2d');
+        const hzChart = document.getElementById('hzChart');
+        
+        let lastEventTime = 0;
+        let eventIntervals = [];
+        let lastClickTime = 0;
+        let doubleClicks = 0;
+
+        function resize() {
+            canvas.width = testArea.clientWidth;
+            canvas.height = testArea.clientHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // 轨迹绘制
+        let points = [];
+        testArea.addEventListener('pointermove', (e) => {
+            const now = performance.now();
+            if (lastEventTime > 0) {
+                const interval = now - lastEventTime;
+                if (interval > 0) eventIntervals.push(interval);
+                if (eventIntervals.length > 100) eventIntervals.shift();
+                updateHz();
+            }
+            lastEventTime = now;
+
+            points.push({x: e.offsetX, y: e.offsetY, alpha: 1});
+            if (points.length > 20) points.shift();
+            draw();
+            document.getElementById('testHint').style.opacity = '0.2';
+        });
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 3;
+            ctx.lineJoin = 'round';
+            for (let i = 0; i < points.length; i++) {
+                if (i === 0) ctx.moveTo(points[i].x, points[i].y);
+                else ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.stroke();
+        }
+
+        function updateHz() {
+            const avgInterval = eventIntervals.reduce((a, b) => a + b, 0) / eventIntervals.length;
+            const hz = Math.round(1000 / avgInterval);
+            document.getElementById('avgHz').innerHTML = `${hz}<span>Hz</span>`;
+
+            // 更新简易图表
+            const bar = document.createElement('div');
+            bar.className = 'hz-bar';
+            bar.style.height = Math.min(hz / 10, 100) + '%';
+            hzChart.appendChild(bar);
+            if (hzChart.children.length > 50) hzChart.removeChild(hzChart.firstChild);
+        }
+
+        // 按键测试
+        window.addEventListener('pointerdown', (e) => {
+            const btn = document.getElementById(`m-btn-${e.button}`);
+            if (btn) btn.classList.add('active-btn');
+            
+            const btnNames = ['左键 (Left)', '中键 (Middle)', '右键 (Right)'];
+            document.getElementById('btn-text').innerText = btnNames[e.button] || '其他按键';
+
+            // 双击检测
+            const now = performance.now();
+            if (now - lastClickTime < 80) {
+                doubleClicks++;
+                document.getElementById('doubleClickCount').innerHTML = `${doubleClicks}<span>次</span>`;
+                document.getElementById('doubleClickCount').style.color = '#ef4444';
+                setTimeout(() => document.getElementById('doubleClickCount').style.color = '', 500);
+            }
+            lastClickTime = now;
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            const btn = document.getElementById(`m-btn-${e.button}`);
+            if (btn) btn.classList.remove('active-btn');
+        });
+
+        // 屏蔽右键菜单
+        testArea.addEventListener('contextmenu', e => e.preventDefault());
+    </script>
+</body>
+</html>

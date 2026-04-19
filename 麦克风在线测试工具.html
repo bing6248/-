@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>麦克风在线诊断 - 外设测试中心</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; }
+
+        .top-nav { background: white; border-bottom: 1px solid var(--border); padding: 1rem 0; position: sticky; top: 0; z-index: 100; }
+        .nav-container { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .nav-logo { font-size: 1.25rem; font-weight: 800; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-item { color: var(--text-sub); text-decoration: none; font-weight: 600; padding: 0.5rem 0.75rem; border-radius: 0.5rem; transition: 0.2s; font-size: 0.9rem; }
+        .nav-item:hover { color: var(--primary); background: rgba(37, 99, 235, 0.05); }
+        .nav-item.active { color: var(--primary); background: rgba(37, 99, 235, 0.1); }
+
+        .container { max-width: 1000px; margin: 2rem auto; padding: 0 2rem; }
+        
+        .test-card { background: white; border-radius: 1.5rem; padding: 2.5rem; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 2rem; text-align: center; }
+        
+        .visualizer-box { 
+            width: 100%; height: 200px; background: #f1f5f9; border-radius: 1rem; 
+            margin: 2rem 0; overflow: hidden; border: 1px solid var(--border);
+        }
+        canvas { width: 100%; height: 100%; }
+
+        .controls { display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap; }
+        .btn { 
+            padding: 0.75rem 1.5rem; border-radius: 0.75rem; border: none; font-weight: 700; 
+            cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 0.5rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-outline { background: white; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        .status-tag { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700; background: #f1f5f9; color: var(--text-sub); }
+        .status-tag.active { background: #dcfce7; color: #166534; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><i class="fas fa-microchip"></i> 外设测试中心</a>
+            <div class="nav-links">
+                <a href="键盘按键测试工具.html" class="nav-item">键盘</a>
+                <a href="鼠标全面测试工具 - 高精度回报率与微动测试.html" class="nav-item">鼠标</a>
+                <a href="音响全面测试工具 - 声道、频响与环绕声测试.html" class="nav-item">音频</a>
+                <a href="LCD显示器在线测试工具.html" class="nav-item">显示器</a>
+                <a href="网络延迟与速度测试工具.html" class="nav-item">网络</a>
+                <a href="麦克风在线测试工具.html" class="nav-item active">麦克风</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="test-card">
+            <div id="statusTag" class="status-tag">等待授权麦克风权限...</div>
+            <div class="visualizer-box">
+                <canvas id="canvas"></canvas>
+            </div>
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn"><i class="fas fa-microphone"></i> 启动麦克风</button>
+                <button class="btn btn-outline" id="recordBtn" disabled><i class="fas fa-circle"></i> 录制试听</button>
+                <button class="btn btn-outline" id="playBtn" disabled><i class="fas fa-play"></i> 播放回放</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const recordBtn = document.getElementById('recordBtn');
+        const playBtn = document.getElementById('playBtn');
+        const statusTag = document.getElementById('statusTag');
+
+        let audioCtx, analyser, stream, recorder, chunks = [], audioBlob;
+
+        async function init() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaStreamSource(stream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+
+                statusTag.innerText = '麦克风已连接';
+                statusTag.classList.add('active');
+                startBtn.disabled = true;
+                recordBtn.disabled = false;
+
+                draw();
+            } catch (err) {
+                statusTag.innerText = '无法访问麦克风: ' + err.message;
+                statusTag.style.background = '#fee2e2';
+                statusTag.style.color = '#991b1b';
+            }
+        }
+
+        function draw() {
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            
+            function update() {
+                requestAnimationFrame(update);
+                analyser.getByteFrequencyData(dataArray);
+                
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                const barWidth = (canvas.width / bufferLength) * 2.5;
+                let x = 0;
+                for(let i = 0; i < bufferLength; i++) {
+                    const barHeight = dataArray[i] * 0.6;
+                    ctx.fillStyle = '#2563eb';
+                    ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    x += barWidth + 1;
+                }
+            }
+            update();
+        }
+
+        startBtn.onclick = init;
+
+        recordBtn.onclick = () => {
+            if (recorder && recorder.state === 'recording') {
+                recorder.stop();
+                recordBtn.innerHTML = '<i class="fas fa-circle"></i> 录制试听';
+                recordBtn.classList.remove('btn-primary');
+            } else {
+                chunks = [];
+                recorder = new MediaRecorder(stream);
+                recorder.ondataavailable = e => chunks.push(e.data);
+                recorder.onstop = () => {
+                    audioBlob = new Blob(chunks, { type: 'audio/ogg; codecs=opus' });
+                    playBtn.disabled = false;
+                };
+                recorder.start();
+                recordBtn.innerHTML = '<i class="fas fa-stop"></i> 停止录制';
+                recordBtn.classList.add('btn-primary');
+            }
+        };
+
+        playBtn.onclick = () => {
+            const url = URL.createObjectURL(audioBlob);
+            new Audio(url).play();
+        };
+
+        window.addEventListener('resize', () => {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        });
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+    </script>
+</body>
+</html>
